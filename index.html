@@ -34,8 +34,10 @@
   /* pins */
   .beg-pin{border-radius:50%;border:2px solid rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff;transition:opacity .3s}
   .beg-pin.stale{filter:grayscale(.8);opacity:.45}
-  .bulkpin{width:25px;height:25px;border-radius:50%;background:#12160f;display:flex;align-items:center;justify-content:center;font-size:13px;border:2px solid #4ade80;box-shadow:0 1px 5px rgba(0,0,0,.6)}
-  .bulkpin.a4{border-color:#2dd4bf}
+  .pill{display:inline-flex;gap:5px;align-items:center;transform:translate(-50%,-50%);background:rgba(10,14,10,.94);border:2px solid;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;color:#fff;white-space:nowrap}
+  .pill.stale{filter:grayscale(.85);opacity:.5}
+  .bulkpill{transform:translate(-50%,-50%);background:rgba(10,14,10,.88);border:1.5px solid #4ade80;color:#d7f9e0;border-radius:999px;padding:2.5px 8px;font-size:11px;font-weight:700;white-space:nowrap}
+  .bulkpill.a4{border-color:#2dd4bf;color:#d2f5ee}
   .legendbtn{margin-left:8px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;cursor:pointer}
   .leaflet-popup-content-wrapper{background:#101511;color:var(--ink);border:1px solid var(--line)}
   .leaflet-popup-tip{background:#101511}
@@ -140,12 +142,22 @@ function applyFilter(){
   renderList();
 }
 
+// plain-word labels: every marker on the map says what it is, in words. No icon-only markers.
+const SUB_LABEL = {A1:'Event food',A2:'Leftovers alert',A3:'Fridge',A4:'Food bank',A5:'Campus pantry',A6:'Surprise bag',A7:'Rescue food',A8:'Neighbor share',A9:'Ugly produce',A10:'Free bakery',A11:'Street food',
+B1:'Birthday freebie',B2:'Weekly deal',B3:'Freebie day',B4:'Grand opening',
+C1:'Free concert',C2:'Free museum day',C3:'Free movie',C4:'Free class',C5:'Free tour',C6:'Free event',C7:'Library event',C8:'Free talk',C9:'Kids free',C10:'Free entry',
+D1:'Free fitness',D2:'Group run / ride',D3:'Free class',D4:'Free meetup',
+E1:'Free stuff',E2:'Mutual aid',E3:'Swap',E4:'Borrow tools',E5:'Tool library',E6:'Free repair',E7:'Free furniture',E8:'Free clothes',E9:'Free haircut',
+F1:'Paid study',F2:'Paid task',F3:'Donate plasma',F4:'Free samples',F5:'Paid survey',
+G1:'Bank bonus',G2:'Card bonus',G3:'Promo code',G4:'Cashback',G5:'App deal',G6:'Cheap flight',G7:'Sweepstakes',
+H1:'Free clinic',H2:'Free legal help',H3:'Free dental',H4:'Free shower',H5:'Pet help'};
+
 // pins
 const markers = {};
 function pinIcon(s){
   const g = GROUPS[s.grp], stale = freshness(s)>=10;
-  return L.divIcon({className:'', iconSize:[34,34], iconAnchor:[17,17],
-    html:`<div class="beg-pin ${stale?'stale':''}" style="width:34px;height:34px;background:#101511;box-shadow:0 0 14px ${g.color}66, 0 2px 10px rgba(0,0,0,.6);border-color:${g.color}">${g.emoji}</div>`});
+  return L.divIcon({className:'', iconSize:[0,0],
+    html:`<div class="pill ${stale?'stale':''}" style="border-color:${g.color};box-shadow:0 0 14px ${g.color}66, 0 2px 10px rgba(0,0,0,.6)"><span>${g.emoji}</span>${SUB_LABEL[s.sub]||g.name}</div>`});
 }
 SPOTS.forEach(s=>{
   const m = L.marker([s.lat,s.lng], {icon:pinIcon(s)}).addTo(map);
@@ -158,8 +170,8 @@ const BULK_SUB = {A3:'Community fridge / free pantry', A4:'Food bank / free meal
 const bulkLayer = L.layerGroup();
 if(typeof BULK!=='undefined'){
   BULK.forEach((b,i)=>{
-    const c = L.marker([b.lat,b.lng], {icon: L.divIcon({className:'', iconSize:[25,25], iconAnchor:[12,12],
-      html:`<div class="bulkpin ${b.s==='A4'?'a4':''}">${b.s==='A3'?'🧊':'🧺'}</div>`})});
+    const c = L.marker([b.lat,b.lng], {icon: L.divIcon({className:'', iconSize:[0,0],
+      html:`<div class="bulkpill ${b.s==='A4'?'a4':''}">${b.s==='A3'?'Fridge':'Food bank'}</div>`})});
     c.on('click', ()=>openBulkSheet(i));
     c.addTo(bulkLayer);
   });
@@ -207,7 +219,7 @@ function openSheet(id){
   const g = GROUPS[s.grp], f = freshInfo(s);
   document.getElementById('sheetBody').innerHTML = `
     <h2>${g.emoji} ${s.name}</h2>
-    <div class="meta"><span class="subtag" style="background:${g.color}">${s.sub} · ${g.name}</span>${s.hood}</div>
+    <div class="meta"><span class="subtag" style="background:${g.color}">${SUB_LABEL[s.sub]||s.sub} · ${g.name}</span>${s.hood}</div>
     <div class="meta">🎁 <b>What you get:</b> ${s.what}</div>
     <div class="meta">⏰ <b>When:</b> ${s.window}</div>
     <div class="meta">👀 <b>Is it still on?</b> <span class="fresh ${f.cls}">${f.txt}</span></div>
@@ -235,14 +247,14 @@ function renderList(){
     spots.map(s=>{ const g=GROUPS[s.grp], fi=freshInfo(s); return `
     <div class="row" data-id="${s.id}">
       <div class="dot" style="background:#101511;border-color:${g.color};box-shadow:0 0 10px ${g.color}55">${g.emoji}</div>
-      <div><div class="t">${s.sub} · ${s.name}</div>
+      <div><div class="t">${SUB_LABEL[s.sub]||s.sub} · ${s.name}</div>
       <div class="s">${s.what}</div>
       <div class="s">🕐 ${s.window} · <span class="fresh ${fi.cls}">${fi.txt}</span> · 🙌 ${gotCount(s)}</div></div>
     </div>`;}).join('');
   if(feed.length){
     html += `<div class="secttl">📡 Feed only · no location, never on the map (${feed.length})</div>` +
       feed.map(s=>{ const g=GROUPS[s.grp]; return `
-      <div class="feedcard"><div class="t"><span class="subtag" style="background:${g.color}">${s.sub}</span>${s.name}</div>
+      <div class="feedcard"><div class="t"><span class="subtag" style="background:${g.color}">${SUB_LABEL[s.sub]||s.sub}</span>${s.name}</div>
       <div class="s">🎁 ${s.what}</div><div class="s">🕐 ${s.window}</div><div class="s">${s.note}</div></div>`;}).join('');
   }
   document.getElementById('listRows').innerHTML = html;
@@ -271,12 +283,12 @@ function openLegend(){
     <div class="meta" style="font-size:14px;line-height:1.6;color:var(--ink)">Everything on this map is <b>free</b>. Tap a pin, go get it, then tap <b>“It's here”</b> so the next person knows.</div>
     <div class="secttl">Reading the map</div>
     <div class="meta" style="line-height:1.7">
-      🍔 <b>Big glowing pin</b> — a hand-picked spot. Tap it: what you get, when, and how.<br>
-      🧊 <b>Small green pin</b> — a community fridge / free pantry from public lists.<br>
-      🧺 <b>Small teal pin</b> — a food bank / free meal spot from public lists.<br>
-      ✨ <b>Bright</b> = someone checked it recently, should still be on.<br>
-      🩶 <b>Grey</b> = nobody has checked in a long time — might be gone.<br>
-      📡 <b>Soft green glow</b> = somebody dropped an anonymous tip around that block. It never shows who, or the exact spot.
+      Every label on the map <b>says what it is, in words</b>:<br>
+      🏷️ A label like <b>“🍔 Free museum day”</b> — a spot we picked and wrote up. Tap it: what you get, when, and how.<br>
+      🏷️ A small label that just says <b>“Fridge”</b> or <b>“Food bank”</b> — a free-food place from public lists (city data, PantryMap…). Real place, but nobody in BegMap has checked it yet.<br>
+      ✨ <b>Bright label</b> = someone checked it recently, should still be on.<br>
+      🩶 <b>Grey label</b> = nobody has checked in a long time — might be gone.<br>
+      📡 <b>Soft green glow on a block</b> = somebody spotted something free around there and dropped an anonymous tip. It never shows who, or the exact spot.
     </div>
     <div class="secttl">Found something free?</div>
     <div class="meta" style="line-height:1.7">Hit <b>📍 Drop an anonymous signal</b> at the bottom, then tap the map near it. That block lights up for everyone — anonymously.</div>`;
