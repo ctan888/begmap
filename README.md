@@ -1,6 +1,6 @@
 # BegMap — Seattle Demo (v0.2)
 
-v0.2: black immersive theme on the CARTO Dark Matter basemap (OSM data), and the FULL
+v0.2: black immersive theme (Esri dark-gray basemap, keyless), and the FULL
 taxonomy rendered — all 56 subclasses from the 2026-11-28 research: 46 map pins across
 groups A–H plus 12 feed-only cards for the no-location subclasses (kept off the map by design).
 
@@ -47,9 +47,11 @@ Static site, no build step:
   (run on winpc WSL under the unmuteddev Cloudflare account, same as AptSift;
   wrangler@3 because WSL is Ubuntu 20.04 / glibc 2.31)
 
-Map tiles: CARTO Dark Matter (OpenStreetMap data) via Leaflet — the dark basemap line
-the AptSift commute work used; OSM's own tile service ships no themes. Custom domains
-begmap.com / www.begmap.com / begmap.app are bound to this Pages project.
+Map tiles: Esri World Dark Gray (base + reference labels) via Leaflet, darkened with a
+CSS filter. Why not CARTO Dark Matter (the AptSift commute line)? As of 2026-11-28 its
+keyless tiles serve an "API KEY REQUIRED" watermark — CARTO now wants an api key (that
+decision is still open on the AptSift side too). OSM's own tile service ships no themes.
+Custom domains begmap.com / www.begmap.com / begmap.app are bound to this Pages project.
 
 ## Not in v0.1
 
