@@ -38,6 +38,8 @@
   .pill.stale{filter:grayscale(.85);opacity:.5}
   .bulkpill{transform:translate(-50%,-50%);background:rgba(10,14,10,.88);border:1.5px solid #4ade80;color:#d7f9e0;border-radius:999px;padding:2.5px 8px;font-size:11px;font-weight:700;white-space:nowrap}
   .bulkpill.a4{border-color:#2dd4bf;color:#d2f5ee}
+  .bulkpill.f3{border-color:#fbbf24;color:#fde68a}
+  .bulkpill.f1{border-color:#c084fc;color:#ecd9ff}
   .legendbtn{margin-left:8px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;cursor:pointer}
   .leaflet-popup-content-wrapper{background:#101511;color:var(--ink);border:1px solid var(--line)}
   .leaflet-popup-tip{background:#101511}
@@ -134,10 +136,13 @@ function applyFilter(){
     if(show){ if(!map.hasLayer(markers[s.id])) markers[s.id].addTo(map); }
     else if(map.hasLayer(markers[s.id])) map.removeLayer(markers[s.id]);
   });
-  if(typeof bulkLayer!=='undefined'){
-    const showBulk = currentFilter==='all'||currentFilter==='A';
-    if(showBulk){ if(!map.hasLayer(bulkLayer)) bulkLayer.addTo(map); }
-    else if(map.hasLayer(bulkLayer)) map.removeLayer(bulkLayer);
+  if(typeof bulkMarkers!=='undefined'){
+    bulkMarkers.forEach((m,i)=>{
+      const sub = BULK[i].s;
+      const show = currentFilter==='all' || (currentFilter==='A'&&sub[0]==='A') || (currentFilter==='F'&&sub[0]==='F');
+      if(show){ if(!map.hasLayer(m)) m.addTo(map); }
+      else if(map.hasLayer(m)) map.removeLayer(m);
+    });
   }
   renderList();
 }
@@ -167,15 +172,15 @@ function refreshPins(){ SPOTS.forEach(s=>markers[s.id].setIcon(pinIcon(s))); }
 
 // bulk roster layer: A3/A4 real entities from roster_a.csv (352 dots, deduped vs curated pins)
 const BULK_SUB = {A3:'Community fridge / free pantry', A4:'Food bank / free meal / free market'};
-const bulkLayer = L.layerGroup();
+const bulkMarkers = [];
 if(typeof BULK!=='undefined'){
   BULK.forEach((b,i)=>{
     const c = L.marker([b.lat,b.lng], {icon: L.divIcon({className:'', iconSize:[0,0],
-      html:`<div class="bulkpill ${b.s==='A4'?'a4':''}">${b.s==='A3'?'Fridge':'Food bank'}</div>`})});
+      html:`<div class="bulkpill ${b.c}">${b.l}</div>`})});
     c.on('click', ()=>openBulkSheet(i));
-    c.addTo(bulkLayer);
+    c.addTo(map);
+    bulkMarkers.push(c);
   });
-  bulkLayer.addTo(map);
 }
 const SRC_NAMES = {pantrymap_api:'PantryMap', uw_food_groups:'a UW list', socrata:'Seattle open data', socrata_kkzf:'Seattle open data', osm:'OpenStreetMap', overpass:'OpenStreetMap', scf:'Seattle Community Fridge', hopelink:'Hopelink', rvfb:'Rainier Valley Food Bank', food_lifeline:'Food Lifeline', helpbystate:'Food Lifeline', lfl:'Little Free Library map', littlefreepantries:'Little Free Pantries'};
 function humanSrc(src){
@@ -184,6 +189,25 @@ function humanSrc(src){
 }
 function openBulkSheet(i){
   const b = BULK[i]; if(!b) return;
+  if(b.s==='F3' || b.s==='F1'){
+    const plasma = b.s==='F3';
+    document.getElementById('sheetBody').innerHTML = `
+    <h2>${plasma?'💉':'🔬'} ${b.n}</h2>
+    <div class="meta"><b>${plasma?'Sell your plasma — they pay you, same day, on a prepaid card.':'Get paid to be in research studies.'}</b></div>
+    <div class="meta">📍 <b>${b.a}</b></div>
+    <div class="meta">💰 <b>What it pays:</b> ${b.pay || (plasma?'See the chain\'s current promo — prices move with promotions.':'Pay depends on the study — simple ones $25–$75 a visit, bigger trials pay hundreds. Join their list and they email you studies you fit.')}</div>
+    ${plasma?`<div class="meta">⏰ <b>Time:</b> first visit 2–3 hours (checkup + screening). After that about 1–1.5 hours a visit.</div>
+    <div class="note">The honest part: at most 2 times a week, at least 48 hours apart — that's the FDA (Food and Drug Administration) rule. Eat a real meal and drink lots of water before you go. Occasionally is fine for healthy adults; going flat-out twice a week for years is debated — frequent donors can end up with lower antibody levels. Prices change with promos; check the store's board that day.</div>`:
+    `<div class="note">How it works: sign up once on their research list. They email you studies; you pick the ones you fit. One-off studies live in the feed — this is the place that runs them.</div>`}
+    <div class="actions">
+      <button id="btnBulkVerify">✅ It's here</button>
+      <button id="btnBulkGot" class="primary">${plasma?'🙌 Got paid':'🙌 I joined'}</button>
+    </div>`;
+    document.getElementById('sheet').classList.add('open');
+    document.getElementById('btnBulkVerify').onclick=()=>toast("Thanks! You just confirmed it's real for everyone. ✅");
+    document.getElementById('btnBulkGot').onclick=()=>toast('Nice! 💰 Logged anonymously.');
+    return;
+  }
   const isFridge = b.s==='A3';
   document.getElementById('sheetBody').innerHTML = `
     <h2>${isFridge?'🧊':'🧺'} ${b.n || '(unnamed spot)'}</h2>
@@ -286,6 +310,7 @@ function openLegend(){
       Every label on the map <b>says what it is, in words</b>:<br>
       🏷️ A label like <b>“🍔 Free museum day”</b> — a spot we picked and wrote up. Tap it: what you get, when, and how.<br>
       🏷️ A small label that just says <b>“Fridge”</b> or <b>“Food bank”</b> — a free-food place from public lists (city data, PantryMap…). Real place, but nobody in BegMap has checked it yet.<br>
+      💰 A gold label that says <b>“Plasma $$”</b> — a place that pays you for plasma. A purple <b>“Paid studies”</b> label — a place that pays people to join research studies.<br>
       ✨ <b>Bright label</b> = someone checked it recently, should still be on.<br>
       🩶 <b>Grey label</b> = nobody has checked in a long time — might be gone.<br>
       📡 <b>Soft green glow on a block</b> = somebody spotted something free around there and dropped an anonymous tip. It never shows who, or the exact spot.
