@@ -80,6 +80,7 @@
   <div class="brand"><h1><span class="beg">Beg</span>Map</h1><span class="tag">Seattle · every freebie, live</span></div>
   <div class="live"><span class="pulse"></span><b id="liveCount"></b>&nbsp;spots nearby</div>
   <button class="legendbtn" id="legendBtn">❓ How to read this map</button>
+  <button class="legendbtn" id="virtBtn">🌐 Virtual plaza: ON</button>
 </div>
 <div class="filters" id="filters"></div>
 
@@ -321,6 +322,49 @@ function openLegend(){
 }
 document.getElementById('legendBtn').onclick = openLegend;
 if(!localStorage.getItem('begmap-howto')){ localStorage.setItem('begmap-howto','1'); openLegend(); }
+
+// ===== Virtual plaza (prototype of the virtual layer) =====
+// Online things get a place on the map — a VIRTUAL place, honestly styled as virtual:
+// dashed neon stalls inside one plaza ring (Westlake, downtown). Nothing here is a
+// physical spot; the sheet says so. This is the layer that can later be sold as ad space.
+const VIRTUAL = [
+ {n:'User interviews', pay:'$50–$250 per interview', what:'Talk about your job / habits on Zoom for an hour. Companies pay well for real users.', host:'UserInterviews · Respondent'},
+ {n:'AI data work', pay:'$20–$40 / hour', what:'Rate and write AI answers from your couch. Real work, pays like it.', host:'DataAnnotation'},
+ {n:'Honest surveys', pay:'$12+ / hour', what:'University studies that price fairly by rule. The only survey site that respects your time.', host:'Prolific'},
+ {n:'App testing', pay:'~$10 per test', what:'Record your screen, talk while you try an app. 20 minutes a test.', host:'UserTesting'},
+ {n:'Game playtests', pay:'$10–$30 per test', what:'Play unreleased games, say what you think.', host:'PlaytestCloud'},
+ {n:'Bank bonuses', pay:'$200–$750 per account', what:'Open an account, keep it a few months, collect the bonus. The richest couch money there is.', host:'Chase · Wells Fargo · …'},
+ {n:'Mystery shopping', pay:'$10–$30 + a free meal', what:'Visit a store as a “normal customer”, file a short report.', host:'Field Agent · iSecretShop'},
+ {n:'Sell your opinions', pay:'$75–$175 per session', what:'Focus groups — sit in a (Zoom) room, argue about products, get paid.', host:'Focus groups'},
+];
+const PLAZA = [47.6117,-122.3376];
+const virtLayer = L.layerGroup().addTo(map);
+L.circle(PLAZA,{radius:300,color:'#22d3ee',weight:1.5,dashArray:'6 7',fillColor:'#22d3ee',fillOpacity:0.05}).addTo(virtLayer)
+  .bindPopup('🌐 <b>Virtual Plaza</b><br>Nothing inside this ring is a physical place. These are online ways to make money, given a stall on the map.');
+VIRTUAL.forEach((v,i)=>{
+  const ang = i/VIRTUAL.length*Math.PI*2, r = 0.0021;
+  const lat = PLAZA[0]+Math.sin(ang)*r, lng = PLAZA[1]+Math.cos(ang)*r*1.28;
+  const m = L.marker([lat,lng], {icon: L.divIcon({className:'', iconSize:[0,0],
+    html:`<div class="bulkpill" style="border:1.5px dashed #22d3ee;color:#a5f3fc;background:rgba(8,30,38,.9)">🌐 ${v.n}</div>`})});
+  m.on('click', ()=>openVirtualSheet(v));
+  m.addTo(virtLayer);
+});
+function openVirtualSheet(v){
+  document.getElementById('sheetBody').innerHTML = `
+    <h2>🌐 ${v.n}</h2>
+    <div class="meta"><span class="subtag" style="background:#22d3ee">VIRTUAL STALL</span>There is <b>no physical place here</b> — this work is online. It has a stall on the map, not an address.</div>
+    <div class="meta">💰 <b>What it pays:</b> ${v.pay}</div>
+    <div class="meta">🎁 ${v.what}</div>
+    <div class="meta">🔗 Where: <b>${v.host}</b></div>
+    <div class="note">Virtual stalls are the map's shopfronts for online things. Real spots (fridges, plasma, food banks) are never virtual and never for sale; this layer is where ads and online services will live.</div>`;
+  document.getElementById('sheet').classList.add('open');
+}
+let virtOn = true;
+document.getElementById('virtBtn').onclick = ()=>{
+  virtOn = !virtOn;
+  if(virtOn) virtLayer.addTo(map); else map.removeLayer(virtLayer);
+  document.getElementById('virtBtn').textContent = virtOn ? '🌐 Virtual plaza: ON' : '🌐 Virtual plaza: OFF';
+};
 
 let toastTimer;
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
