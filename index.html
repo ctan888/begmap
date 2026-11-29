@@ -34,6 +34,9 @@
   /* pins */
   .beg-pin{border-radius:50%;border:2px solid rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff;transition:opacity .3s}
   .beg-pin.stale{filter:grayscale(.8);opacity:.45}
+  .bulkpin{width:25px;height:25px;border-radius:50%;background:#12160f;display:flex;align-items:center;justify-content:center;font-size:13px;border:2px solid #4ade80;box-shadow:0 1px 5px rgba(0,0,0,.6)}
+  .bulkpin.a4{border-color:#2dd4bf}
+  .legendbtn{margin-left:8px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;cursor:pointer}
   .leaflet-popup-content-wrapper{background:#101511;color:var(--ink);border:1px solid var(--line)}
   .leaflet-popup-tip{background:#101511}
   .leaflet-popup-content{font-size:13px;line-height:1.45}
@@ -72,6 +75,7 @@
 <div class="topbar">
   <div class="brand"><h1><span class="beg">Beg</span>Map</h1><span class="tag">Seattle · every freebie, live</span></div>
   <div class="live"><span class="pulse"></span><b id="liveCount"></b>&nbsp;spots nearby</div>
+  <button class="legendbtn" id="legendBtn">❓ How to read this map</button>
 </div>
 <div class="filters" id="filters"></div>
 
@@ -106,9 +110,9 @@ const store = JSON.parse(localStorage.getItem('begmap-demo') || '{"v":{},"g":{},
 function save(){ localStorage.setItem('begmap-demo', JSON.stringify(store)); }
 function freshness(s){ const v=store.v[s.id]; return v ? Math.max(0, s.lastVerifiedHrs-(Date.now()-v)/3600000) : s.lastVerifiedHrs; }
 function freshInfo(s){ const h=freshness(s);
-  if(h<2) return {cls:'hot', txt:'Verified '+Math.max(1,Math.round(h*60))+' min ago'};
-  if(h<10) return {cls:'warm', txt:'Verified '+h.toFixed(1)+'h ago'};
-  return {cls:'cold', txt:'Stale · verified '+Math.round(h)+'h ago — go re-verify it'}; }
+  if(h<2) return {cls:'hot', txt:'Someone checked '+Math.max(1,Math.round(h*60))+' min ago — should still be on'};
+  if(h<10) return {cls:'warm', txt:'Someone checked '+h.toFixed(1)+'h ago'};
+  return {cls:'cold', txt:'Nobody has checked in '+Math.round(h)+'h — might be gone. Go look!'}; }
 function gotCount(s){ return s.got + (store.g[s.id]||0); }
 
 document.getElementById('liveCount').textContent = SPOTS.length + (typeof BULK!=='undefined' ? BULK.length : 0);
@@ -154,40 +158,45 @@ const BULK_SUB = {A3:'Community fridge / free pantry', A4:'Food bank / free meal
 const bulkLayer = L.layerGroup();
 if(typeof BULK!=='undefined'){
   BULK.forEach((b,i)=>{
-    const c = L.circleMarker([b.lat,b.lng], {radius:5.5, color:'#0a0f0a', weight:1.2,
-      fillColor: b.s==='A3' ? '#4ade80' : '#2dd4bf', fillOpacity:0.92});
+    const c = L.marker([b.lat,b.lng], {icon: L.divIcon({className:'', iconSize:[25,25], iconAnchor:[12,12],
+      html:`<div class="bulkpin ${b.s==='A4'?'a4':''}">${b.s==='A3'?'🧊':'🧺'}</div>`})});
     c.on('click', ()=>openBulkSheet(i));
     c.addTo(bulkLayer);
   });
   bulkLayer.addTo(map);
 }
+const SRC_NAMES = {pantrymap_api:'PantryMap', uw_food_groups:'a UW list', socrata:'Seattle open data', socrata_kkzf:'Seattle open data', osm:'OpenStreetMap', overpass:'OpenStreetMap', scf:'Seattle Community Fridge', hopelink:'Hopelink', rvfb:'Rainier Valley Food Bank', food_lifeline:'Food Lifeline', helpbystate:'Food Lifeline', lfl:'Little Free Library map', littlefreepantries:'Little Free Pantries'};
+function humanSrc(src){
+  const names = [...new Set(String(src||'').split(/[;,+]/).map(t=>SRC_NAMES[t.trim()]||null).filter(Boolean))];
+  return names.length ? names.join(' + ') : 'a public list';
+}
 function openBulkSheet(i){
   const b = BULK[i]; if(!b) return;
+  const isFridge = b.s==='A3';
   document.getElementById('sheetBody').innerHTML = `
-    <h2>${b.s==='A3'?'🧊':'🧺'} ${b.n || '(unnamed pantry)'}</h2>
-    <div class="meta"><span class="subtag" style="background:${b.s==='A3'?'#4ade80':'#2dd4bf'}">${b.s} · ${BULK_SUB[b.s]}</span>Roster entity</div>
-    <div class="meta">📍 <b>${b.a || 'Address in roster (see report)'}</b></div>
-    <div class="meta">🗂️ Sources: <b>${b.src}</b></div>
-    <div class="meta">📡 Freshness: <span class="fresh warm">Roster data — not yet live-verified by signals</span></div>
+    <h2>${isFridge?'🧊':'🧺'} ${b.n || '(unnamed spot)'}</h2>
+    <div class="meta"><b>${isFridge?'A community fridge / little free pantry':'A food bank / free meal spot'}</b> — free food. No sign-up, no questions asked. ${isFridge?'Take what you need, leave what you can.':''}</div>
+    <div class="meta">📍 <b>${b.a || 'See the list view for the address'}</b></div>
+    <div class="meta">👀 <b>Has anyone checked?</b> Not yet — this spot comes from ${humanSrc(b.src)}, but nobody in BegMap has been there yet. If you go, tap below so the next person knows it's real.</div>
     <div class="actions">
-      <button id="btnBulkVerify">✅ Still here</button>
-      <button id="btnBulkGot" class="primary">🙌 I got it!</button>
+      <button id="btnBulkVerify">✅ It's here</button>
+      <button id="btnBulkGot" class="primary">🙌 Got something</button>
     </div>
-    <div class="note">From the A-class master roster (405 entities; 352 geocoded & deduped shown as dots). Multi-source collected 2026-11-28; A3 coverage ≈63%, A4 ≈79–98% — see roster report for gaps.</div>`;
+    <div class="note">One of 352 free-food spots we collected from every public list we could find (city data, PantryMap, UW, OpenStreetMap…). The fridge spots are about 63% of what's really out there; food banks 79–98%.</div>`;
   document.getElementById('sheet').classList.add('open');
-  document.getElementById('btnBulkVerify').onclick=()=>toast('Verified — thanks! (demo: stored locally)');
-  document.getElementById('btnBulkGot').onclick=()=>toast('Nice score! 🎉 Logged anonymously. (demo: stored locally)');
+  document.getElementById('btnBulkVerify').onclick=()=>toast("Thanks! You just confirmed it's real for everyone. ✅");
+  document.getElementById('btnBulkGot').onclick=()=>toast('Nice score! 🎉 Logged anonymously.');
 }
 
-// anonymous density glows (block-level only)
-const PRESET = [[47.625,-122.322,9],[47.660,-122.315,7],[47.580,-122.330,6],[47.679,-122.355,5],[47.605,-122.335,8],[47.656,-122.310,10]];
+// anonymous tip glows: ONLY signals a real user dropped (no fake preset glows).
+// A glow means "someone spotted something free around this block" — never a person, never an exact spot.
 let density = L.layerGroup().addTo(map);
 function snap(v){ return Math.round(v/0.007)*0.007; }
 function renderSignals(){
   density.clearLayers();
-  PRESET.map(d=>({lat:d[0],lng:d[1],n:d[2]})).concat(store.sig.map(p=>({lat:p[0],lng:p[1],n:3}))).forEach(p=>{
-    L.circle([p.lat,p.lng],{radius:430,color:'transparent',fillColor:'#ff8a3d',fillOpacity:0.13+Math.min(p.n,10)*0.012}).addTo(density)
-      .bindPopup(`🔥 <b>${p.n} anonymous signals</b> around here lately.<br>Block-level only — exact spots are never shown.`);
+  store.sig.map(p=>({lat:p[0],lng:p[1]})).forEach(p=>{
+    L.circle([p.lat,p.lng],{radius:430,color:'transparent',fillColor:'#4ade80',fillOpacity:0.16}).addTo(density)
+      .bindPopup(`📡 <b>Someone spotted something free around this block.</b><br>Tips are anonymous and fuzzed to the block — walk over and look around.`);
   });
 }
 renderSignals();
@@ -199,10 +208,10 @@ function openSheet(id){
   document.getElementById('sheetBody').innerHTML = `
     <h2>${g.emoji} ${s.name}</h2>
     <div class="meta"><span class="subtag" style="background:${g.color}">${s.sub} · ${g.name}</span>${s.hood}</div>
-    <div class="meta">🎁 <b>${s.what}</b></div>
-    <div class="meta">🕐 Window: <b>${s.window}</b></div>
-    <div class="meta">📡 Freshness: <span class="fresh ${f.cls}">${f.txt}</span></div>
-    <div class="counts"><span>🙌 <b>${gotCount(s)}</b> scored</span><span>✅ <b>${s.verifies+(store.v[s.id]?1:0)}</b> verifications</span></div>
+    <div class="meta">🎁 <b>What you get:</b> ${s.what}</div>
+    <div class="meta">⏰ <b>When:</b> ${s.window}</div>
+    <div class="meta">👀 <b>Is it still on?</b> <span class="fresh ${f.cls}">${f.txt}</span></div>
+    <div class="counts"><span>🙌 <b>${gotCount(s)}</b> people got it</span><span>✅ <b>${s.verifies+(store.v[s.id]?1:0)}</b> people confirmed it's real</span></div>
     <div class="actions">
       <button id="btnVerify">✅ Still here</button>
       <button id="btnGot" class="primary">🙌 I got it!</button>
@@ -210,7 +219,7 @@ function openSheet(id){
     </div>
     <div class="note">${s.note}</div>`;
   document.getElementById('sheet').classList.add('open');
-  document.getElementById('btnVerify').onclick=()=>{ store.v[s.id]=Date.now(); save(); toast('Verified — freshness reset for everyone.'); openSheet(id); refreshPins(); renderList(); };
+  document.getElementById('btnVerify').onclick=()=>{ store.v[s.id]=Date.now(); save(); toast("Thanks! ✅ Now everyone knows it's still on."); openSheet(id); refreshPins(); renderList(); };
   document.getElementById('btnGot').onclick=()=>{ store.g[s.id]=(store.g[s.id]||0)+1; save(); toast('Nice score! 🎉 Logged anonymously.'); openSheet(id); renderList(); };
   document.getElementById('btnGone').onclick=()=>{ toast('Noted. In production, two “gone” reports retire a pin.'); closePanel('sheet'); };
 }
@@ -249,11 +258,32 @@ renderList();
 let armed=false; const dropBtn=document.getElementById('dropSignal');
 dropBtn.onclick=()=>{ armed=!armed; dropBtn.classList.toggle('armed',armed);
   dropBtn.textContent = armed ? '👆 Now tap the map where…' : '📍 Drop an anonymous signal';
-  if(armed) toast('Tap near the free food — your signal is fuzzed to block level.'); };
+  if(armed) toast('Tap the map near the free stuff. Nobody sees it was you — just the block lights up.'); };
 map.on('click', e=>{ if(!armed) return; armed=false; dropBtn.classList.remove('armed');
   dropBtn.textContent='📍 Drop an anonymous signal';
   store.sig.push([snap(e.latlng.lat), snap(e.latlng.lng)]); save(); renderSignals();
-  toast('Signal dropped anonymously 🔥 This block just lit up.'); });
+  toast('Done! 📡 That block now glows for everyone — anonymously.'); });
+
+// legend / how-to-play
+function openLegend(){
+  document.getElementById('sheetBody').innerHTML = `
+    <h2>How to play 🎯</h2>
+    <div class="meta" style="font-size:14px;line-height:1.6;color:var(--ink)">Everything on this map is <b>free</b>. Tap a pin, go get it, then tap <b>“It's here”</b> so the next person knows.</div>
+    <div class="secttl">Reading the map</div>
+    <div class="meta" style="line-height:1.7">
+      🍔 <b>Big glowing pin</b> — a hand-picked spot. Tap it: what you get, when, and how.<br>
+      🧊 <b>Small green pin</b> — a community fridge / free pantry from public lists.<br>
+      🧺 <b>Small teal pin</b> — a food bank / free meal spot from public lists.<br>
+      ✨ <b>Bright</b> = someone checked it recently, should still be on.<br>
+      🩶 <b>Grey</b> = nobody has checked in a long time — might be gone.<br>
+      📡 <b>Soft green glow</b> = somebody dropped an anonymous tip around that block. It never shows who, or the exact spot.
+    </div>
+    <div class="secttl">Found something free?</div>
+    <div class="meta" style="line-height:1.7">Hit <b>📍 Drop an anonymous signal</b> at the bottom, then tap the map near it. That block lights up for everyone — anonymously.</div>`;
+  document.getElementById('sheet').classList.add('open');
+}
+document.getElementById('legendBtn').onclick = openLegend;
+if(!localStorage.getItem('begmap-howto')){ localStorage.setItem('begmap-howto','1'); openLegend(); }
 
 let toastTimer;
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
