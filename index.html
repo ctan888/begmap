@@ -86,6 +86,7 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="data.js"></script>
+<script src="bulk.js"></script>
 <script>
 // Black immersive basemap: Esri World Dark Gray (base + reference labels).
 // NOTE: CARTO Dark Matter tiles now serve an "API KEY REQUIRED" watermark without a key
@@ -110,7 +111,7 @@ function freshInfo(s){ const h=freshness(s);
   return {cls:'cold', txt:'Stale · verified '+Math.round(h)+'h ago — go re-verify it'}; }
 function gotCount(s){ return s.got + (store.g[s.id]||0); }
 
-document.getElementById('liveCount').textContent = SPOTS.length;
+document.getElementById('liveCount').textContent = SPOTS.length + (typeof BULK!=='undefined' ? BULK.length : 0);
 
 // filters: All + one chip per group
 const filtersEl = document.getElementById('filters');
@@ -127,6 +128,11 @@ function applyFilter(){
     if(show){ if(!map.hasLayer(markers[s.id])) markers[s.id].addTo(map); }
     else if(map.hasLayer(markers[s.id])) map.removeLayer(markers[s.id]);
   });
+  if(typeof bulkLayer!=='undefined'){
+    const showBulk = currentFilter==='all'||currentFilter==='A';
+    if(showBulk){ if(!map.hasLayer(bulkLayer)) bulkLayer.addTo(map); }
+    else if(map.hasLayer(bulkLayer)) map.removeLayer(bulkLayer);
+  }
   renderList();
 }
 
@@ -142,6 +148,36 @@ SPOTS.forEach(s=>{
   m.on('click', ()=>openSheet(s.id)); markers[s.id]=m;
 });
 function refreshPins(){ SPOTS.forEach(s=>markers[s.id].setIcon(pinIcon(s))); }
+
+// bulk roster layer: A3/A4 real entities from roster_a.csv (352 dots, deduped vs curated pins)
+const BULK_SUB = {A3:'Community fridge / free pantry', A4:'Food bank / free meal / free market'};
+const bulkLayer = L.layerGroup();
+if(typeof BULK!=='undefined'){
+  BULK.forEach((b,i)=>{
+    const c = L.circleMarker([b.lat,b.lng], {radius:5.5, color:'#0a0f0a', weight:1.2,
+      fillColor: b.s==='A3' ? '#4ade80' : '#2dd4bf', fillOpacity:0.92});
+    c.on('click', ()=>openBulkSheet(i));
+    c.addTo(bulkLayer);
+  });
+  bulkLayer.addTo(map);
+}
+function openBulkSheet(i){
+  const b = BULK[i]; if(!b) return;
+  document.getElementById('sheetBody').innerHTML = `
+    <h2>${b.s==='A3'?'🧊':'🧺'} ${b.n || '(unnamed pantry)'}</h2>
+    <div class="meta"><span class="subtag" style="background:${b.s==='A3'?'#4ade80':'#2dd4bf'}">${b.s} · ${BULK_SUB[b.s]}</span>Roster entity</div>
+    <div class="meta">📍 <b>${b.a || 'Address in roster (see report)'}</b></div>
+    <div class="meta">🗂️ Sources: <b>${b.src}</b></div>
+    <div class="meta">📡 Freshness: <span class="fresh warm">Roster data — not yet live-verified by signals</span></div>
+    <div class="actions">
+      <button id="btnBulkVerify">✅ Still here</button>
+      <button id="btnBulkGot" class="primary">🙌 I got it!</button>
+    </div>
+    <div class="note">From the A-class master roster (405 entities; 352 geocoded & deduped shown as dots). Multi-source collected 2026-11-28; A3 coverage ≈63%, A4 ≈79–98% — see roster report for gaps.</div>`;
+  document.getElementById('sheet').classList.add('open');
+  document.getElementById('btnBulkVerify').onclick=()=>toast('Verified — thanks! (demo: stored locally)');
+  document.getElementById('btnBulkGot').onclick=()=>toast('Nice score! 🎉 Logged anonymously. (demo: stored locally)');
+}
 
 // anonymous density glows (block-level only)
 const PRESET = [[47.625,-122.322,9],[47.660,-122.315,7],[47.580,-122.330,6],[47.679,-122.355,5],[47.605,-122.335,8],[47.656,-122.310,10]];
