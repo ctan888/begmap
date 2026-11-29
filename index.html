@@ -3,182 +3,165 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>BegMap — Seattle Demo</title>
+<title>BegMap — Seattle</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-  :root{
-    --ink:#14231a; --muted:#5c6f63; --accent:#1d9e57; --accent-dark:#14703d;
-    --warm:#ff8a3d; --card:#ffffff; --bg:#f2f5f1; --line:#dde6dd;
-  }
-  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
-  html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
-  #app{display:flex;flex-direction:column;height:100dvh}
-  header{padding:10px 14px 8px;background:var(--card);border-bottom:1px solid var(--line);z-index:1200}
-  .brand{display:flex;align-items:baseline;gap:8px}
-  .brand h1{margin:0;font-size:22px;letter-spacing:-.5px}
+  :root{ --ink:#f2f5f2; --muted:#9fb3a6; --glass:rgba(12,16,13,.78); --line:rgba(255,255,255,.12); --accent:#4ade80; }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden}
+  #map{position:fixed;inset:0;background:#000}
+  .leaflet-container{background:#000;font-family:inherit}
+  /* floating chrome */
+  .topbar{position:fixed;top:12px;left:12px;right:12px;z-index:1200;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+  .brand{pointer-events:auto;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:16px;padding:9px 14px;display:flex;align-items:baseline;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,.55)}
+  .brand h1{margin:0;font-size:21px;letter-spacing:-.5px}
   .brand h1 .beg{color:var(--accent)}
-  .tag{font-size:12px;color:var(--muted)}
-  .demo-badge{margin-left:auto;font-size:11px;font-weight:700;color:#8a5a00;background:#fff3d6;border:1px solid #f0d48a;padding:3px 8px;border-radius:999px}
-  .filters{display:flex;gap:6px;margin-top:8px;overflow-x:auto;padding-bottom:2px}
-  .chip{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;color:var(--ink)}
-  .chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
-  #map{flex:1;min-height:0}
-  .signal-bar{display:flex;gap:8px;padding:10px 14px;background:var(--card);border-top:1px solid var(--line);z-index:1200}
-  .signal-bar button{flex:1;border:none;border-radius:12px;padding:12px 8px;font-size:14px;font-weight:700;cursor:pointer}
-  #dropSignal{background:var(--accent);color:#fff}
-  #dropSignal.armed{background:var(--warm);color:#231303}
-  .hint{flex:2;font-size:12px;color:var(--muted);align-self:center;line-height:1.35}
-  /* bottom sheet */
-  #sheet{position:fixed;left:0;right:0;bottom:0;z-index:2000;background:var(--card);border-radius:18px 18px 0 0;box-shadow:0 -6px 30px rgba(10,30,18,.25);transform:translateY(105%);transition:transform .25s ease;max-height:72dvh;overflow-y:auto;padding:16px 18px 22px}
-  #sheet.open{transform:translateY(0)}
-  #sheet h2{margin:0 24px 2px 0;font-size:19px;line-height:1.25}
-  #sheet .close{position:absolute;top:12px;right:14px;border:none;background:#eef3ee;width:32px;height:32px;border-radius:50%;font-size:16px;cursor:pointer}
-  .meta{font-size:13px;color:var(--muted);margin:3px 0}
-  .pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:6px;vertical-align:1px}
-  .pill.free{background:#e2f6e9;color:var(--accent-dark)}
-  .pill.deep{background:#ffe9d9;color:#9a4b00}
-  .pill.event{background:#e6e2ff;color:#4636a8}
-  .pill.store{background:#dff2ff;color:#005a8a}
-  .fresh{font-weight:700}
-  .fresh.hot{color:var(--accent-dark)} .fresh.warm{color:#b07d00} .fresh.cold{color:#b03a2e}
+  .brand .tag{font-size:11.5px;color:var(--muted)}
+  .live{pointer-events:auto;margin-left:auto;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:12px;color:var(--muted);white-space:nowrap}
+  .live b{color:var(--ink)}
+  .pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:6px;box-shadow:0 0 0 0 rgba(74,222,128,.6);animation:pl 2s infinite;vertical-align:0}
+  @keyframes pl{70%{box-shadow:0 0 0 9px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+  .filters{position:fixed;top:74px;left:12px;right:12px;z-index:1200;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+  .filters::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(12px);color:var(--ink);border-radius:999px;padding:7px 13px;font-size:13px;cursor:pointer}
+  .chip.active{background:#f2f5f2;color:#0a0f0a;border-color:#f2f5f2;font-weight:700}
+  .bottombar{position:fixed;left:12px;right:12px;bottom:14px;z-index:1200;display:flex;gap:8px}
+  .bottombar button{border:1px solid var(--line);border-radius:16px;padding:14px 10px;font-size:14.5px;font-weight:800;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+  #dropSignal{flex:1.4;background:var(--accent);color:#06130a;border-color:transparent}
+  #dropSignal.armed{background:#ff8a3d;color:#231303}
+  #listToggle{flex:1;background:var(--glass);backdrop-filter:blur(14px);color:var(--ink)}
+  /* pins */
+  .beg-pin{border-radius:50%;border:2px solid rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff;transition:opacity .3s}
+  .beg-pin.stale{filter:grayscale(.8);opacity:.45}
+  .leaflet-popup-content-wrapper{background:#101511;color:var(--ink);border:1px solid var(--line)}
+  .leaflet-popup-tip{background:#101511}
+  .leaflet-popup-content{font-size:13px;line-height:1.45}
+  .leaflet-bar a{background:#101511;color:var(--ink);border-color:var(--line)}
+  /* sheet + panels */
+  .panel{position:fixed;left:0;right:0;bottom:0;z-index:2000;background:rgba(10,13,11,.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.6);transform:translateY(105%);transition:transform .25s ease;max-height:74dvh;overflow-y:auto;padding:18px 18px 26px}
+  .panel.open{transform:translateY(0)}
+  .panel h2{margin:0 30px 2px 0;font-size:19px;line-height:1.25}
+  .close{position:absolute;top:12px;right:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);width:32px;height:32px;border-radius:50%;font-size:15px;cursor:pointer}
+  .meta{font-size:13px;color:var(--muted);margin:4px 0}
+  .meta b{color:var(--ink)}
+  .subtag{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;margin-right:6px;color:#06130a;vertical-align:1px}
+  .fresh{font-weight:700}.fresh.hot{color:#4ade80}.fresh.warm{color:#fbbf24}.fresh.cold{color:#f87171}
   .actions{display:flex;gap:8px;margin-top:14px}
-  .actions button{flex:1;border-radius:12px;padding:12px 6px;font-size:14px;font-weight:700;cursor:pointer;border:1px solid var(--line);background:#fff}
-  .actions button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .actions button{flex:1;border-radius:13px;padding:12px 6px;font-size:14px;font-weight:700;cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink)}
+  .actions button.primary{background:var(--accent);border-color:transparent;color:#06130a}
   .counts{display:flex;gap:14px;margin-top:12px;font-size:13px;color:var(--muted)}
   .counts b{color:var(--ink)}
-  .note{margin-top:12px;font-size:12px;color:var(--muted);line-height:1.45;border-top:1px dashed var(--line);padding-top:10px}
-  /* pins */
-  .beg-pin{border-radius:50%;border:2.5px solid #fff;box-shadow:0 2px 8px rgba(10,30,18,.35);display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff}
-  .beg-pin.stale{filter:grayscale(.75);opacity:.55}
-  .density-tip{font-size:12px}
-  .leaflet-popup-content{font-size:13px;line-height:1.4}
-  #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-size:13.5px;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:all .25s;z-index:3000;max-width:88vw;text-align:center}
-  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-  #listToggle{position:fixed;right:12px;bottom:86px;z-index:1500;background:var(--ink);color:#fff;border:none;border-radius:999px;padding:10px 16px;font-size:13.5px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.3);cursor:pointer}
-  #listPanel{position:fixed;inset:auto 0 0 0;z-index:1900;background:var(--card);max-height:60dvh;overflow-y:auto;border-radius:18px 18px 0 0;box-shadow:0 -6px 30px rgba(10,30,18,.25);transform:translateY(105%);transition:transform .25s;padding:14px 16px 20px}
-  #listPanel.open{transform:translateY(0)}
-  .row{display:flex;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);cursor:pointer;align-items:flex-start}
-  .row .dot{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px}
+  .note{margin-top:12px;font-size:12.5px;color:var(--muted);line-height:1.5;border-top:1px dashed var(--line);padding-top:10px}
+  .secttl{font-weight:800;font-size:15.5px;margin:14px 0 2px}
+  .secttl:first-child{margin-top:0}
+  .row{display:flex;gap:10px;padding:10px 2px;border-bottom:1px solid rgba(255,255,255,.07);cursor:pointer;align-items:flex-start}
+  .row .dot{flex:0 0 auto;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;border:1.5px solid rgba(255,255,255,.5)}
   .row .t{font-weight:700;font-size:14.5px}
-  .row .s{font-size:12.5px;color:var(--muted)}
+  .row .s{font-size:12.5px;color:var(--muted);line-height:1.4}
+  .feedcard{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;background:rgba(255,255,255,.04)}
+  .feedcard .t{font-weight:700;font-size:14.5px}
+  .feedcard .s{font-size:12.5px;color:var(--muted);line-height:1.45;margin-top:2px}
+  #toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%) translateY(20px);background:#f2f5f2;color:#0a0f0a;font-size:13.5px;font-weight:600;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:all .25s;z-index:3000;max-width:88vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
 </head>
 <body>
-<div id="app">
-  <header>
-    <div class="brand">
-      <h1><span class="beg">Beg</span>Map</h1>
-      <span class="tag">Seattle · free food, live</span>
-      <span class="demo-badge">DEMO v0.1</span>
-    </div>
-    <div class="filters" id="filters">
-      <button class="chip active" data-f="all">All</button>
-      <button class="chip" data-f="fridge">Fridges &amp; pantries</button>
-      <button class="chip" data-f="market">Free markets &amp; meals</button>
-      <button class="chip" data-f="store">Surprise bags (TGTG layer)</button>
-      <button class="chip" data-f="event">Events with food</button>
-      <button class="chip" data-f="deal">Recurring deals</button>
-    </div>
-  </header>
-  <div id="map"></div>
-  <div class="signal-bar">
-    <div class="hint">See free food somewhere?<br>Drop an anonymous signal — neighbors only see a fuzzy block-level glow, never your exact spot.</div>
-    <button id="dropSignal">📍 Drop a signal</button>
-  </div>
+<div id="map"></div>
+
+<div class="topbar">
+  <div class="brand"><h1><span class="beg">Beg</span>Map</h1><span class="tag">Seattle · every freebie, live</span></div>
+  <div class="live"><span class="pulse"></span><b id="liveCount"></b>&nbsp;spots nearby</div>
+</div>
+<div class="filters" id="filters"></div>
+
+<div class="bottombar">
+  <button id="dropSignal">📍 Drop an anonymous signal</button>
+  <button id="listToggle">☰ All spots &amp; feed</button>
 </div>
 
-<button id="listToggle">☰ List</button>
-
-<div id="listPanel"><div id="listRows"></div></div>
-
-<div id="sheet">
-  <button class="close" id="sheetClose">✕</button>
-  <div id="sheetBody"></div>
-</div>
-
+<div class="panel" id="listPanel"><button class="close" data-close="listPanel">✕</button><div id="listRows"></div></div>
+<div class="panel" id="sheet"><button class="close" data-close="sheet">✕</button><div id="sheetBody"></div></div>
 <div id="toast"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="data.js"></script>
 <script>
-const map = L.map('map', {zoomControl:false}).setView([47.615, -122.33], 12);
-L.control.zoom({position:'bottomleft'}).addTo(map);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19, attribution: '© OpenStreetMap contributors'
+// Black immersive basemap: CARTO Dark Matter (built on OpenStreetMap data) —
+// the dark basemap line the AptSift commute work used. OSM's own tile service ships no themes.
+const map = L.map('map', {zoomControl:false, attributionControl:false}).setView([47.612,-122.33], 12);
+L.control.zoom({position:'bottomright'}).addTo(map);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  maxZoom: 20, subdomains:'abcd',
+  attribution: '© OpenStreetMap contributors © CARTO'
 }).addTo(map);
+L.control.attribution({position:'bottomleft', prefix:false}).addTo(map);
 
-const COLORS = {fridge:'#1d9e57', market:'#2f7fe0', store:'#00a3c8', event:'#7a5af8', deal:'#ff8a3d'};
-const EMOJI  = {fridge:'🧊', market:'🧺', store:'🛍️', event:'🍕', deal:'🍟'};
-const KIND_LABEL = {fridge:'Free · community fridge', market:'Free · market / meal', store:'Deep discount · surprise bag', event:'Free food · event', deal:'Recurring deal'};
-
-// demo state (client-side only for v0.1): verify / got counts + my signals
 const store = JSON.parse(localStorage.getItem('begmap-demo') || '{"v":{},"g":{},"sig":[]}');
 function save(){ localStorage.setItem('begmap-demo', JSON.stringify(store)); }
+function freshness(s){ const v=store.v[s.id]; return v ? Math.max(0, s.lastVerifiedHrs-(Date.now()-v)/3600000) : s.lastVerifiedHrs; }
+function freshInfo(s){ const h=freshness(s);
+  if(h<2) return {cls:'hot', txt:'Verified '+Math.max(1,Math.round(h*60))+' min ago'};
+  if(h<10) return {cls:'warm', txt:'Verified '+h.toFixed(1)+'h ago'};
+  return {cls:'cold', txt:'Stale · verified '+Math.round(h)+'h ago — go re-verify it'}; }
+function gotCount(s){ return s.got + (store.g[s.id]||0); }
 
-function freshness(spot){
-  const v = store.v[spot.id];
-  const base = spot.lastVerifiedHrs;
-  if(!v) return base;
-  return Math.max(0, base - (Date.now()-v)/3600000);
-}
-function freshInfo(spot){
-  const h = freshness(spot);
-  if(h < 2)  return {cls:'hot',  txt:'Verified just now-ish · ' + Math.max(1,Math.round(h*60)) + ' min ago'};
-  if(h < 8)  return {cls:'warm', txt:'Verified ' + h.toFixed(1) + 'h ago'};
-  return {cls:'cold', txt:'Stale · last verified ' + Math.round(h) + 'h ago — go verify it'};
-}
-function gotCount(spot){ return spot.got + (store.g[spot.id]||0); }
+document.getElementById('liveCount').textContent = SPOTS.length;
 
-const markers = {};
-function pinIcon(spot){
-  const stale = freshness(spot) >= 8;
-  return L.divIcon({
-    className:'', iconSize:[34,34], iconAnchor:[17,17],
-    html:`<div class="beg-pin ${stale?'stale':''}" style="width:34px;height:34px;background:${COLORS[spot.kind]}">${EMOJI[spot.kind]}</div>`
-  });
-}
-function render(){
+// filters: All + one chip per group
+const filtersEl = document.getElementById('filters');
+let currentFilter = 'all';
+filtersEl.innerHTML = `<button class="chip active" data-f="all">All</button>` +
+  Object.entries(GROUPS).map(([k,g])=>`<button class="chip" data-f="${k}">${g.emoji} ${g.name}</button>`).join('');
+filtersEl.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
+  filtersEl.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));
+  c.classList.add('active'); currentFilter=c.dataset.f; applyFilter();
+});
+function applyFilter(){
   SPOTS.forEach(s=>{
-    if(markers[s.id]) markers[s.id].setIcon(pinIcon(s));
-    else {
-      const m = L.marker([s.lat,s.lng], {icon:pinIcon(s)}).addTo(map);
-      m.on('click', ()=>openSheet(s.id));
-      markers[s.id]=m;
-    }
+    const show = currentFilter==='all'||s.grp===currentFilter;
+    if(show){ if(!map.hasLayer(markers[s.id])) markers[s.id].addTo(map); }
+    else if(map.hasLayer(markers[s.id])) map.removeLayer(markers[s.id]);
   });
-  renderList(currentFilter);
-  renderSignals();
+  renderList();
 }
-// anonymous density: preset neighborhood glows + user signals, snapped to a ~700m grid
-const PRESET_DENSITY = [
-  [47.625,-122.322,9],[47.660,-122.315,7],[47.580,-122.330,6],[47.679,-122.355,5],[47.605,-122.335,8]
-];
-let densityLayer = L.layerGroup().addTo(map);
+
+// pins
+const markers = {};
+function pinIcon(s){
+  const g = GROUPS[s.grp], stale = freshness(s)>=10;
+  return L.divIcon({className:'', iconSize:[34,34], iconAnchor:[17,17],
+    html:`<div class="beg-pin ${stale?'stale':''}" style="width:34px;height:34px;background:#101511;box-shadow:0 0 14px ${g.color}66, 0 2px 10px rgba(0,0,0,.6);border-color:${g.color}">${g.emoji}</div>`});
+}
+SPOTS.forEach(s=>{
+  const m = L.marker([s.lat,s.lng], {icon:pinIcon(s)}).addTo(map);
+  m.on('click', ()=>openSheet(s.id)); markers[s.id]=m;
+});
+function refreshPins(){ SPOTS.forEach(s=>markers[s.id].setIcon(pinIcon(s))); }
+
+// anonymous density glows (block-level only)
+const PRESET = [[47.625,-122.322,9],[47.660,-122.315,7],[47.580,-122.330,6],[47.679,-122.355,5],[47.605,-122.335,8],[47.656,-122.310,10]];
+let density = L.layerGroup().addTo(map);
 function snap(v){ return Math.round(v/0.007)*0.007; }
 function renderSignals(){
-  densityLayer.clearLayers();
-  const all = PRESET_DENSITY.map(d=>({lat:d[0],lng:d[1],n:d[2]}))
-    .concat(store.sig.map(p=>({lat:p[0],lng:p[1],n:3})));
-  all.forEach(p=>{
-    L.circle([p.lat,p.lng], {radius:420, color:'transparent', fillColor:'#ff8a3d', fillOpacity:0.16+Math.min(p.n,10)*0.012})
-      .addTo(densityLayer)
-      .bindPopup(`<span class="density-tip">🔥 <b>${p.n} anonymous signals</b> in this area recently.<br>Block-level only — exact spots are never shown.</span>`);
+  density.clearLayers();
+  PRESET.map(d=>({lat:d[0],lng:d[1],n:d[2]})).concat(store.sig.map(p=>({lat:p[0],lng:p[1],n:3}))).forEach(p=>{
+    L.circle([p.lat,p.lng],{radius:430,color:'transparent',fillColor:'#ff8a3d',fillOpacity:0.13+Math.min(p.n,10)*0.012}).addTo(density)
+      .bindPopup(`🔥 <b>${p.n} anonymous signals</b> around here lately.<br>Block-level only — exact spots are never shown.`);
   });
 }
+renderSignals();
 
 // sheet
-let currentId = null;
 function openSheet(id){
   const s = SPOTS.find(x=>x.id===id); if(!s) return;
-  currentId = id;
-  const f = freshInfo(s);
+  const g = GROUPS[s.grp], f = freshInfo(s);
   document.getElementById('sheetBody').innerHTML = `
-    <h2>${EMOJI[s.kind]} ${s.name}</h2>
-    <div class="meta"><span class="pill ${s.kind==='store'?'store':s.kind==='event'?'event':s.kind==='deal'?'deep':'free'}">${KIND_LABEL[s.kind]}</span>${s.hood}</div>
+    <h2>${g.emoji} ${s.name}</h2>
+    <div class="meta"><span class="subtag" style="background:${g.color}">${s.sub} · ${g.name}</span>${s.hood}</div>
     <div class="meta">🎁 <b>${s.what}</b></div>
-    <div class="meta">🕐 Opportunity window: <b>${s.window}</b></div>
+    <div class="meta">🕐 Window: <b>${s.window}</b></div>
     <div class="meta">📡 Freshness: <span class="fresh ${f.cls}">${f.txt}</span></div>
-    <div class="counts"><span>🙌 <b>${gotCount(s)}</b> people scored</span><span>✅ <b>${s.verifies + (store.v[s.id]?1:0)}</b> verifications</span></div>
+    <div class="counts"><span>🙌 <b>${gotCount(s)}</b> scored</span><span>✅ <b>${s.verifies+(store.v[s.id]?1:0)}</b> verifications</span></div>
     <div class="actions">
       <button id="btnVerify">✅ Still here</button>
       <button id="btnGot" class="primary">🙌 I got it!</button>
@@ -186,72 +169,54 @@ function openSheet(id){
     </div>
     <div class="note">${s.note}</div>`;
   document.getElementById('sheet').classList.add('open');
-  document.getElementById('btnVerify').onclick = ()=>{ store.v[s.id]=Date.now(); save(); toast('Verified — freshness reset for everyone. Thanks for keeping the map alive.'); openSheet(id); render(); };
-  document.getElementById('btnGot').onclick = ()=>{ store.g[s.id]=(store.g[s.id]||0)+1; save(); toast('Nice score! 🎉 Logged anonymously.'); openSheet(id); render(); };
-  document.getElementById('btnGone').onclick = ()=>{ toast('Marked gone (demo: only you see this). In production, two “gone” reports retire a pin.'); document.getElementById('sheet').classList.remove('open'); };
+  document.getElementById('btnVerify').onclick=()=>{ store.v[s.id]=Date.now(); save(); toast('Verified — freshness reset for everyone.'); openSheet(id); refreshPins(); renderList(); };
+  document.getElementById('btnGot').onclick=()=>{ store.g[s.id]=(store.g[s.id]||0)+1; save(); toast('Nice score! 🎉 Logged anonymously.'); openSheet(id); renderList(); };
+  document.getElementById('btnGone').onclick=()=>{ toast('Noted. In production, two “gone” reports retire a pin.'); closePanel('sheet'); };
 }
-document.getElementById('sheetClose').onclick = ()=>document.getElementById('sheet').classList.remove('open');
+function closePanel(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closePanel(b.dataset.close));
 
-// list
-let currentFilter = 'all';
-function renderList(f){
-  const rows = SPOTS.filter(s=>f==='all'||s.kind===f)
+// list: map spots by group + feed (no-location items stay OFF the map, by design)
+function renderList(){
+  const spots = SPOTS.filter(s=>currentFilter==='all'||s.grp===currentFilter)
     .slice().sort((a,b)=>freshness(a)-freshness(b));
-  document.getElementById('listRows').innerHTML =
-    `<div style="font-weight:800;font-size:16px;margin-bottom:4px">Around Seattle · sorted by freshness</div>` +
-    rows.map(s=>{ const fi=freshInfo(s); return `
+  const feed = FEED.filter(s=>currentFilter==='all'||s.grp===currentFilter);
+  let html = `<div class="secttl">📍 On the map · ${spots.length} spots, freshest first</div>` +
+    spots.map(s=>{ const g=GROUPS[s.grp], fi=freshInfo(s); return `
     <div class="row" data-id="${s.id}">
-      <div class="dot" style="background:${COLORS[s.kind]}">${EMOJI[s.kind]}</div>
-      <div><div class="t">${s.name}</div>
-      <div class="s">${s.what} · ${s.window}</div>
-      <div class="s"><span class="fresh ${fi.cls}">${fi.txt}</span> · 🙌 ${gotCount(s)}</div></div>
+      <div class="dot" style="background:#101511;border-color:${g.color};box-shadow:0 0 10px ${g.color}55">${g.emoji}</div>
+      <div><div class="t">${s.sub} · ${s.name}</div>
+      <div class="s">${s.what}</div>
+      <div class="s">🕐 ${s.window} · <span class="fresh ${fi.cls}">${fi.txt}</span> · 🙌 ${gotCount(s)}</div></div>
     </div>`;}).join('');
+  if(feed.length){
+    html += `<div class="secttl">📡 Feed only · no location, never on the map (${feed.length})</div>` +
+      feed.map(s=>{ const g=GROUPS[s.grp]; return `
+      <div class="feedcard"><div class="t"><span class="subtag" style="background:${g.color}">${s.sub}</span>${s.name}</div>
+      <div class="s">🎁 ${s.what}</div><div class="s">🕐 ${s.window}</div><div class="s">${s.note}</div></div>`;}).join('');
+  }
+  document.getElementById('listRows').innerHTML = html;
   document.querySelectorAll('.row').forEach(r=>r.onclick=()=>{
     const s = SPOTS.find(x=>x.id===r.dataset.id);
-    document.getElementById('listPanel').classList.remove('open');
-    map.setView([s.lat,s.lng], 15); openSheet(s.id);
+    closePanel('listPanel'); map.setView([s.lat,s.lng], 15); openSheet(s.id);
   });
 }
-document.getElementById('listToggle').onclick = ()=>{
-  document.getElementById('listPanel').classList.toggle('open'); renderList(currentFilter);
-};
-
-// filters
-document.querySelectorAll('#filters .chip').forEach(c=>c.onclick=()=>{
-  document.querySelectorAll('#filters .chip').forEach(x=>x.classList.remove('active'));
-  c.classList.add('active'); currentFilter = c.dataset.f;
-  SPOTS.forEach(s=>{
-    const show = currentFilter==='all'||s.kind===currentFilter;
-    if(show){ if(!map.hasLayer(markers[s.id])) markers[s.id].addTo(map); }
-    else if(map.hasLayer(markers[s.id])) map.removeLayer(markers[s.id]);
-  });
-  renderList(currentFilter);
-});
+document.getElementById('listToggle').onclick=()=>{ renderList(); document.getElementById('listPanel').classList.toggle('open'); };
+renderList();
 
 // drop a signal
-let armed = false;
-const dropBtn = document.getElementById('dropSignal');
-dropBtn.onclick = ()=>{
-  armed = !armed;
-  dropBtn.classList.toggle('armed', armed);
-  dropBtn.textContent = armed ? '👆 Now tap the map where…' : '📍 Drop a signal';
-  if(armed) toast('Tap the map near the free food. Your pin is fuzzed to block level — nobody sees the exact spot.');
-};
-map.on('click', e=>{
-  if(!armed) return;
-  armed = false; dropBtn.classList.remove('armed'); dropBtn.textContent='📍 Drop a signal';
-  const p = [snap(e.latlng.lat), snap(e.latlng.lng)];
-  store.sig.push(p); save(); renderSignals();
-  toast('Signal dropped anonymously 🔥 The neighborhood glow just got brighter.');
-});
+let armed=false; const dropBtn=document.getElementById('dropSignal');
+dropBtn.onclick=()=>{ armed=!armed; dropBtn.classList.toggle('armed',armed);
+  dropBtn.textContent = armed ? '👆 Now tap the map where…' : '📍 Drop an anonymous signal';
+  if(armed) toast('Tap near the free food — your signal is fuzzed to block level.'); };
+map.on('click', e=>{ if(!armed) return; armed=false; dropBtn.classList.remove('armed');
+  dropBtn.textContent='📍 Drop an anonymous signal';
+  store.sig.push([snap(e.latlng.lat), snap(e.latlng.lng)]); save(); renderSignals();
+  toast('Signal dropped anonymously 🔥 This block just lit up.'); });
 
 let toastTimer;
-function toast(msg){
-  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 3400);
-}
-
-render();
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),3400); }
 </script>
 </body>
 </html>

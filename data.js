@@ -1,73 +1,86 @@
-// BegMap Seattle demo seed data (v0.1)
-// Model: every spot = place x thing x time window, with TWO clocks:
-//   1) window        — when the opportunity itself is open
-//   2) lastVerifiedHrs — freshness clock; how long since someone confirmed it is still true
-// Sources: 2026-11-28 taxonomy research (Seattle). TGTG pins are a STORE LAYER demo —
-// Too Good To Go has no public feed, so bags/prices must be checked in the TGTG app.
+// BegMap Seattle demo seed data (v0.2) — FULL taxonomy render
+// Every subclass from the 2026-11-28 expanded taxonomy (8 groups, 56 subclasses) appears:
+//   - location-based subclasses -> map pins (SPOTS)
+//   - no-location subclasses    -> feed cards (FEED), deliberately kept OFF the map
+// Model: place x thing x time window, two clocks: window (opportunity) + lastVerifiedHrs (freshness).
+// Coordinates are approximate demo placements for rendering; verify before any production use.
+const GROUPS = {
+  A:{name:'Eat & Drink',        emoji:'🍔', color:'#4ade80'},
+  B:{name:'Calendar Deals',     emoji:'📅', color:'#fbbf24'},
+  C:{name:'Play & Culture',     emoji:'🎭', color:'#a78bfa'},
+  D:{name:'Move',               emoji:'🏃', color:'#38bdf8'},
+  E:{name:'Use · Borrow · Swap',emoji:'♻️', color:'#f472b6'},
+  F:{name:'Sell Your Time',     emoji:'⏱️', color:'#fb923c'},
+  G:{name:'Money & Newbie Loot',emoji:'🤑', color:'#facc15'},
+  H:{name:'Essential Services', emoji:'🧰', color:'#2dd4bf'}
+};
 const SPOTS = [
-  // --- Community fridges & little free pantries (A3) ---
-  {id:'fridge-phinney', kind:'fridge', name:'Seattle Community Fridge — Phinney Ridge', hood:'Phinney Ridge · 225 N 70th St',
-   lat:47.6793, lng:-122.3553, what:'Free groceries in a community fridge & pantry — stock is random, first come first served',
-   window:'24/7 (fridge is always open; “has food” lasts 1–2h at a time)', lastVerifiedHrs:0.7, got:23, verifies:41,
-   note:'Demo pin from Seattle Community Fridge public locations. Stock is never guaranteed — that is exactly what the ✅ Still here button is for.'},
-  {id:'fridge-caphill', kind:'fridge', name:'Seattle Community Fridge — Capitol Hill', hood:'Capitol Hill · 745 19th Ave E',
-   lat:47.6268, lng:-122.3073, what:'Free groceries, produce and baked goods in a community fridge',
-   window:'24/7 (stock comes and goes all day)', lastVerifiedHrs:3.2, got:31, verifies:55,
-   note:'One of ~6 Seattle Community Fridge locations. Take what you need, leave what you can.'},
-  {id:'fridge-beacon', kind:'fridge', name:'Seattle Community Fridge — North Beacon Hill', hood:'North Beacon Hill',
-   lat:47.5768, lng:-122.3087, what:'Community fridge & dry-goods pantry',
-   window:'24/7 (stock random)', lastVerifiedHrs:11.5, got:9, verifies:17,
-   note:'This pin is going stale — freshness decays until someone nearby re-verifies it. That decay loop is the core BegMap mechanic.'},
-  {id:'pantry-dunlap', kind:'fridge', name:'Little Free Pantry — Dunlap / Rainier Beach', hood:'Rainier Beach',
-   lat:47.5235, lng:-122.2675, what:'Little free pantry: canned goods, dry food, toiletries',
-   window:'24/7', lastVerifiedHrs:26, got:6, verifies:8,
-   note:'Seattle has ~145 little free pantries on community maps. Long-tail, hyper-local — perfect for anonymous signals.'},
-
-  // --- Free markets, food banks, community meals (A4/A5) ---
-  {id:'nw-harvest', kind:'market', name:'Northwest Harvest SODO Community Market', hood:'SODO · 1915 4th Ave S',
-   lat:47.5798, lng:-122.3285, what:'Free grocery-store-style market — shop for free, no ID or income proof needed',
-   window:'Market days, typically Mon / Wed / Fri daytime — check before going', lastVerifiedHrs:5.1, got:48, verifies:63,
-   note:'A real grocery experience with zero checkout. Dignity is the product here, not charity vibes.'},
-  {id:'ballard-fb', kind:'market', name:'Ballard Food Bank', hood:'Ballard · 1400 NW 49th St',
-   lat:47.6617, lng:-122.3738, what:'Free groceries (market-style shopping) + home delivery program',
-   window:'Weekday market hours — typically Mon–Thu', lastVerifiedHrs:8.4, got:19, verifies:22,
-   note:'Seeded from Seattle Open Data emergency-food listings.'},
-  {id:'udfb', kind:'market', name:'University District Food Bank', hood:'U District · 5017 Roosevelt Way NE',
-   lat:47.6648, lng:-122.3176, what:'Free groceries; walk-in shopping + Rooftop Roots produce',
-   window:'Several days a week, incl. a teen/young-adult friendly evening slot', lastVerifiedHrs:1.9, got:27, verifies:34,
-   note:'Near UW — pairs naturally with the UW Food Pantry pin for students who are broke, not poor.'},
-  {id:'uw-pantry', kind:'market', name:'UW Food Pantry', hood:'UW · Poplar Hall',
-   lat:47.6560, lng:-122.3125, what:'Free food & essentials for UW students/staff with a Husky ID — once a week',
-   window:'Semester schedule, several afternoons a week', lastVerifiedHrs:14.2, got:15, verifies:12,
-   note:'Campus layer: UW also runs a Free Food Alert for event leftovers — flash-window signals, hours not days.'},
-  {id:'community-lunch', kind:'market', name:'Community Lunch on Capitol Hill', hood:'Capitol Hill',
-   lat:47.6195, lng:-122.3205, what:'Free hot lunch, open to everyone, no questions asked',
-   window:'Weekday lunch service', lastVerifiedHrs:6.8, got:12, verifies:15,
-   note:'Recurring weekly window — BegMap models this as a rhythm, not a one-off pin.'},
-
-  // --- Too Good To Go store layer (A6) — store pins only, no live bags ---
-  {id:'tgtg-bakery-nouveau', kind:'store', name:'Bakery Nouveau (TGTG store layer)', hood:'Capitol Hill',
-   lat:47.6142, lng:-122.3198, what:'Surprise bags of end-of-day pastries via Too Good To Go — usually ~1/3 of retail',
-   window:'Daily flash window — evening pickup, bags drop in the TGTG app', lastVerifiedHrs:2.6, got:37, verifies:29,
-   note:'DEMO store-layer pin: TGTG has no public feed, so BegMap shows the store + rhythm and deep-links you to check today’s bag in the TGTG app. Flashfood is NOT a Seattle主力 (only ~3 locations) and is intentionally not featured.'},
-  {id:'tgtg-macrina', kind:'store', name:'Macrina Bakery (TGTG store layer)', hood:'Belltown',
-   lat:47.6148, lng:-122.3465, what:'Surprise bags: bread & pastries near closing time via Too Good To Go',
-   window:'Daily flash window — evening pickup', lastVerifiedHrs:9.7, got:21, verifies:18,
-   note:'DEMO store-layer pin. The pattern to learn: bakeries dump at close, every day, predictably.'},
-  {id:'tgtg-grocery', kind:'store', name:'Grocery surprise bags (TGTG store layer)', hood:'Downtown / Belltown',
-   lat:47.6098, lng:-122.3380, what:'Grocery & café surprise bags via Too Good To Go across downtown',
-   window:'Daily, mostly evening pickup windows', lastVerifiedHrs:4.4, got:18, verifies:14,
-   note:'DEMO cluster pin. In production this expands to one pin per participating store, verified by user signals.'},
-
-  // --- Events with free food (A1) ---
-  {id:'seattle-indies', kind:'event', name:'Seattle Indies social — free pizza', hood:'Seattle Center / SLU (venue rotates)',
-   lat:47.6220, lng:-122.3370, what:'Monthly indie-game-dev social: “🍕 Free pizza for all!” — free entry, free food',
-   window:'Monthly, one evening — RSVP on Meetup', lastVerifiedHrs:30, got:11, verifies:6,
-   note:'The classic broke-city move: the meetup IS the meal. BegMap extracts “has free food” from event descriptions — free entry alone does not count.'},
-
-  // --- Recurring deals (B2) ---
-  {id:'mcd-fries', kind:'deal', name:'McDonald’s — free fries in the app', hood:'Citywide (example pin: Downtown)',
-   lat:47.6068, lng:-122.3325, what:'Free medium fries with any $1+ app order — once a week, every week (not Friday-only anymore)',
-   window:'Weekly refresh in the McDonald’s app, through 2026-12-31 at participating stores', lastVerifiedHrs:12.9, got:52, verifies:38,
-   note:'Corrected 2026 rule: the old “Free Fries Friday” is now any-day, once per week. BegMap stores the rule, not a fake Friday calendar.'}
+ // A — Eat & Drink
+ {id:'a1',sub:'A1',grp:'A',name:'Seattle Indies social — free pizza',hood:'Seattle Center / SLU',lat:47.6220,lng:-122.3370,what:'Event free food: monthly indie-dev social, “🍕 Free pizza for all!”',window:'Monthly, one evening',lastVerifiedHrs:30,got:11,verifies:6,note:'Free entry ≠ free food — BegMap only pins events whose description actually promises food.'},
+ {id:'a2',sub:'A2',grp:'A',name:'UW Free Food Alert — event leftovers',hood:'UW campus · the HUB',lat:47.6553,lng:-122.3035,what:'Campus leftover alerts: free food after UW events, first come first served',window:'Flash — minutes to ~2 hours',lastVerifiedHrs:0.4,got:26,verifies:31,note:'The purest flash-window item on the map: freshness clock measured in minutes.'},
+ {id:'a3',sub:'A3',grp:'A',name:'Seattle Community Fridge — Phinney Ridge',hood:'Phinney Ridge · 225 N 70th St',lat:47.6793,lng:-122.3553,what:'Community fridge & pantry — free groceries, stock random',window:'24/7 (stock lasts 1–2h at a time)',lastVerifiedHrs:0.7,got:23,verifies:41,note:'One of ~6 Seattle Community Fridge sites.'},
+ {id:'a3b',sub:'A3',grp:'A',name:'Seattle Community Fridge — Capitol Hill',hood:'Capitol Hill · 745 19th Ave E',lat:47.6268,lng:-122.3073,what:'Community fridge — produce, baked goods, pantry staples',window:'24/7 (stock random)',lastVerifiedHrs:3.2,got:31,verifies:55,note:'Take what you need, leave what you can.'},
+ {id:'a4',sub:'A4',grp:'A',name:'Northwest Harvest SODO Community Market',hood:'SODO · 1915 4th Ave S',lat:47.5798,lng:-122.3285,what:'Free grocery-store-style market — no ID, no income proof',window:'Market days, typically Mon / Wed / Fri daytime',lastVerifiedHrs:5.1,got:48,verifies:63,note:'Seeded from Seattle Open Data emergency-food listings.'},
+ {id:'a5',sub:'A5',grp:'A',name:'UW Food Pantry',hood:'UW · Poplar Hall',lat:47.6560,lng:-122.3125,what:'Free food & essentials with a Husky ID, once a week',window:'Semester schedule, several afternoons a week',lastVerifiedHrs:14.2,got:15,verifies:12,note:'Campus food bank layer.'},
+ {id:'a6',sub:'A6',grp:'A',name:'Bakery Nouveau — TGTG surprise bags',hood:'Capitol Hill',lat:47.6142,lng:-122.3198,what:'Too Good To Go store layer: end-of-day pastry bags ~1/3 price',window:'Daily flash — evening pickup, bags live in the TGTG app',lastVerifiedHrs:2.6,got:37,verifies:29,note:'TGTG has no public feed: pin = store + rhythm, live bag lives in their app.'},
+ {id:'a6b',sub:'A6',grp:'A',name:'Macrina Bakery — TGTG surprise bags',hood:'Belltown',lat:47.6148,lng:-122.3465,what:'Too Good To Go store layer: bread & pastry bags near close',window:'Daily flash — evening pickup',lastVerifiedHrs:9.7,got:21,verifies:18,note:'Bakeries dump at close, every day, predictably.'},
+ {id:'a7',sub:'A7',grp:'A',name:'Flashfood — Leschi Market',hood:'Leschi',lat:47.6005,lng:-122.2915,what:'Flashfood near-expiry deals — one of only ~3 Seattle locations',window:'Daily, stock-dependent',lastVerifiedHrs:20,got:4,verifies:5,note:'Honest pin: Flashfood is extremely sparse in Seattle — rendered so you can SEE it is not a主力.'},
+ {id:'a8',sub:'A8',grp:'A',name:'Neighborhood food sharing (Olio / community posts)',hood:'Capitol Hill (block-level)',lat:47.6200,lng:-122.3180,what:'Peer-to-peer free food sharing — surplus groceries & baked goods',window:'Flash — hours',lastVerifiedHrs:7.5,got:8,verifies:9,note:'Density pin: exact pickup spots are never shown for peer sharing.'},
+ {id:'a10',sub:'A10',grp:'A',name:'Starbucks — free refill hack',hood:'Pike Place',lat:47.6099,lng:-122.3423,what:'Starbucks Rewards: free brewed coffee/tea refills, same store, same visit',window:'Standing rule — within one visit',lastVerifiedHrs:16,got:19,verifies:11,note:'A sit-and-work hack, not a walk-in freebie. Rule-type content, human-edited.'},
+ {id:'a11',sub:'A11',grp:'A',name:'New-restaurant opening freebies',hood:'South Lake Union',lat:47.6235,lng:-122.3380,what:'Opening promos: free entrée days at new restaurants (watch this zone)',window:'One-off — opening week',lastVerifiedHrs:48,got:6,verifies:3,note:'Sourced from local media + Instagram first posts. Zone pin, not a live offer.'},
+ // B — Calendar deals
+ {id:'b1',sub:'B1',grp:'B',name:'7-Eleven Slurpee Day — Jul 11',hood:'Downtown (all participating stores)',lat:47.6080,lng:-122.3350,what:'Annual: free small Slurpee on 7/11, no purchase needed',window:'Yearly — July 11',lastVerifiedHrs:72,got:88,verifies:20,note:'Calendar engine item: same day every year, plus Ben & Jerry’s Free Cone Day each spring.'},
+ {id:'b2',sub:'B2',grp:'B',name:'McDonald’s — weekly free fries (app)',hood:'Citywide · example pin Downtown',lat:47.6068,lng:-122.3325,what:'Free medium fries with $1+ app order, once a week — NOT Friday-only anymore',window:'Weekly refresh, through 2026-12-31',lastVerifiedHrs:12.9,got:52,verifies:38,note:'Corrected 2026 rule stored as a rule, not a fake Friday calendar.'},
+ {id:'b3',sub:'B3',grp:'B',name:'Birthday freebies — Sephora gift & 40+ chains',hood:'Downtown · Sephora',lat:47.6123,lng:-122.3372,what:'Your birthday = a route: Sephora/Ulta gifts, Starbucks & Dutch Bros drinks, dessert stops',window:'Personal calendar — your birth month',lastVerifiedHrs:26,got:34,verifies:15,note:'Preconditions shown honestly (e.g. Starbucks needs signup ≥7 days ahead + a prior purchase).'},
+ // C — Play & Culture
+ {id:'c1',sub:'C1',grp:'C',name:'SAM — Free First Thursday',hood:'Downtown · Seattle Art Museum',lat:47.6073,lng:-122.3381,what:'Free admission for everyone, first Thursday monthly, open late till 8pm',window:'Monthly — first Thursday',lastVerifiedHrs:40,got:45,verifies:18,note:'Same day: Seattle Asian Art Museum + Burke + Nordic + Wing Luke — a “museum night” cluster, not lone pins.'},
+ {id:'c2',sub:'C2',grp:'C',name:'Frye Art Museum — always free',hood:'First Hill · 704 Terry Ave',lat:47.6070,lng:-122.3240,what:'Admission is ALWAYS free — Seattle’s standing free museum',window:'Standing — Wed–Sun',lastVerifiedHrs:9,got:29,verifies:24,note:'The benchmark “standing” pin: no window games, always true.'},
+ {id:'c3',sub:'C3',grp:'C',name:'SPL Museum Pass — 18 museums, drops daily at noon',hood:'Central Library · 1000 4th Ave',lat:47.6067,lng:-122.3325,what:'Library card = 1 free museum pass/month (Aquarium, MoPOP, Zoo…); new stock drops 12:00 daily',window:'Monthly quota · daily 12:00 restock',lastVerifiedHrs:1.2,got:57,verifies:44,note:'The product value is the noon-drop reminder, not the list.'},
+ {id:'c4',sub:'C4',grp:'C',name:'MoPOP — BofA Museums on Us',hood:'Seattle Center · MoPOP',lat:47.6217,lng:-122.3480,what:'Bank of America cardholders: free admission, first FULL weekend monthly',window:'Monthly — first full Sat+Sun',lastVerifiedHrs:55,got:17,verifies:8,note:'Edge case handled: when the 1st is a Sunday, it rolls to the next weekend.'},
+ {id:'c5',sub:'C5',grp:'C',name:'Burke Museum — Museums for All',hood:'U District · Burke Museum',lat:47.6606,lng:-122.3115,what:'EBT/SNAP card = free or ≤$3 admission at participating museums',window:'Standing — with qualifying card',lastVerifiedHrs:18,got:13,verifies:10,note:'Eligibility-filtered layer: only shown to users it applies to.'},
+ {id:'c6',sub:'C6',grp:'C',name:'Movies at the Mural + gallery nights',hood:'Seattle Center',lat:47.6221,lng:-122.3493,what:'Free outdoor movies (summer), free concerts, monthly art walks',window:'Monthly / seasonal evenings',lastVerifiedHrs:33,got:22,verifies:9,note:'Free culture cluster pin.'},
+ {id:'c7',sub:'C7',grp:'C',name:'Park fee-free days — Discovery Park / WA State Parks',hood:'Magnolia · Discovery Park',lat:47.6573,lng:-122.4050,what:'Discover Pass free days (12/yr) + NPS fee-free days for Rainier / Olympic trips',window:'Yearly calendar — ~12–20 days',lastVerifiedHrs:60,got:25,verifies:12,note:'2026 NPS free days are US citizens/residents only — shown in the fine print.'},
+ {id:'c8',sub:'C8',grp:'C',name:'WA Free Fishing Weekend',hood:'Green Lake',lat:47.6802,lng:-122.3280,what:'Fish without a license most species, one June weekend a year',window:'Yearly — early June weekend',lastVerifiedHrs:90,got:9,verifies:4,note:'Salmon/shellfish excluded; pairs with a Discover Pass free day.'},
+ {id:'c10',sub:'C10',grp:'C',name:'SPL Seed Library — free seeds',hood:'High Point Library · West Seattle',lat:47.5440,lng:-122.3740,what:'Free veggie/herb/flower seeds, up to 5 packets per season',window:'Seasonal — Feb–Oct',lastVerifiedHrs:44,got:7,verifies:6,note:'Small, delightful, hyper-local — peak BegMap energy.'},
+ // D — Move
+ {id:'d1',sub:'D1',grp:'D',name:'parkrun — Renton (Cedar River Trail)',hood:'Renton · metro area',lat:47.4805,lng:-122.1975,what:'Free timed 5K every Saturday — nearest parkrun to Seattle (ZERO inside city limits)',window:'Weekly — Sat morning',lastVerifiedHrs:28,got:14,verifies:10,note:'Pinned at its REAL location. Seattle proper has no parkrun — never fake a downtown pin.'},
+ {id:'d2',sub:'D2',grp:'D',name:'November Project Seattle',hood:'Seattle Center (winter) / Gas Works (summer)',lat:47.6215,lng:-122.3500,what:'Free outdoor workouts: Wed 6:29am fixed + Fri 6:29am rotating spot',window:'Weekly — Wed + Fri 6:29am',lastVerifiedHrs:6,got:18,verifies:13,note:'Free since 2015 in Seattle. Just show up.'},
+ {id:'d3',sub:'D3',grp:'D',name:'Brooks Trailhead run club',hood:'Fremont',lat:47.6495,lng:-122.3500,what:'Free weekly group runs from the Brooks Trailhead store',window:'Weekly',lastVerifiedHrs:22,got:10,verifies:7,note:'Brand/store run clubs: Fleet Feet & Seattle Running Club have similar free runs.'},
+ {id:'d4',sub:'D4',grp:'D',name:'Free park yoga & fitness classes',hood:'Gas Works Park',lat:47.6456,lng:-122.3344,what:'Seasonal free yoga / fitness in parks (Seattle Center, Gas Works…)',window:'Weekly / seasonal',lastVerifiedHrs:38,got:12,verifies:5,note:'Long tail: venue calendars + human curation.'},
+ // E — Use · Borrow · Swap
+ {id:'e1',sub:'E1',grp:'E',name:'Buy Nothing — neighborhood groups',hood:'Capitol Hill (every neighborhood has one)',lat:47.6250,lng:-122.3150,what:'Free stuff from neighbors: furniture, food, everything — born on Bainbridge Island, 2013',window:'Flash — good stuff goes in minutes',lastVerifiedHrs:2.2,got:64,verifies:28,note:'Closed groups/app = no public feed. BegMap does entry points + playbooks, not fake listings.'},
+ {id:'e2',sub:'E2',grp:'E',name:'Seattle Free Store',hood:'Shoreline / Seattle (The Village)',lat:47.7550,lng:-122.3420,what:'A real free store: take what you need, by appointment, no proof of need',window:'Standing — appointment slots',lastVerifiedHrs:15,got:16,verifies:9,note:'Plus Really Really Free Market pop-ups.'},
+ {id:'e3',sub:'E3',grp:'E',name:'Clothing swaps — Second Sunday Swap',hood:'Ravenna',lat:47.6770,lng:-122.3050,what:'Monthly clothing swap: bring a bag, take a bag',window:'Monthly — second Sunday',lastVerifiedHrs:20,got:21,verifies:11,note:'The “wear” layer: swaps, bins, career closets as map points.'},
+ {id:'e4',sub:'E4',grp:'E',name:'Little Free Libraries & pantries',hood:'Ballard (network — 100s citywide)',lat:47.6660,lng:-122.3830,what:'Free books & pantry goods in little curbside boxes, everywhere',window:'Standing — stock random',lastVerifiedHrs:11,got:27,verifies:19,note:'Official LFL map data exists — one of the best long-tail layers.'},
+ {id:'e5',sub:'E5',grp:'E',name:'West Seattle Tool Library',hood:'West Seattle · Youngstown',lat:47.5430,lng:-122.3760,what:'Borrow 3,300+ tools free / by donation, ~1 week loans (6 tool libraries citywide)',window:'Standing — open hours',lastVerifiedHrs:24,got:13,verifies:8,note:'NE Seattle’s library claims 6,500+ items. Borrow, don’t buy.'},
+ {id:'e6',sub:'E6',grp:'E',name:'Repair Café — King County repair events',hood:'Phinney Center (events rotate county-wide)',lat:47.6775,lng:-122.3545,what:'Free repair: volunteers fix your broken stuff, Mar–Sep touring events + fix-it nights',window:'Monthly / seasonal tour',lastVerifiedHrs:36,got:15,verifies:7,note:'County publishes structured event lists — a rare A-grade source.'},
+ {id:'e7',sub:'E7',grp:'E',name:'UW move-out free furniture season',hood:'U District',lat:47.6620,lng:-122.3130,what:'End-of-term: curbs full of free furniture & housewares near campus',window:'Seasonal flash — May–Jun, Aug–Sep',lastVerifiedHrs:80,got:39,verifies:14,note:'A season, not a store. Signals spike here every June.'},
+ {id:'e8',sub:'E8',grp:'E',name:'Free space — library rooms & coworking trials',hood:'South Lake Union',lat:47.6230,lng:-122.3355,what:'Free SPL meeting/study rooms + coworking free-trial days',window:'Standing / one-off trial days',lastVerifiedHrs:29,got:8,verifies:5,note:'Free desk, free wifi, free AC — broke freelancer infrastructure.'},
+ {id:'e9',sub:'E9',grp:'E',name:'Beauty-school model days',hood:'Shoreline · Evergreen Beauty College',lat:47.7650,lng:-122.3280,what:'Student cuts: usually deep-discount, occasionally FREE model-call days',window:'Standing / occasional model days',lastVerifiedHrs:50,got:6,verifies:3,note:'Copy rule: never call it “free” unless that day’s offer actually is.'},
+ {id:'e10',sub:'E3',grp:'E',name:'Goodwill Outlet — “the bins”',hood:'SODO',lat:47.5750,lng:-122.3280,what:'Pay-by-the-pound outlet bins: clothes & goods for cents on the dollar',window:'Daily — stock churns hourly',lastVerifiedHrs:4.8,got:33,verifies:17,note:'The “wear” layer’s deep-discount anchor.'},
+ // F — Sell your time
+ {id:'f1',sub:'F1',grp:'F',name:'UW paid research studies',hood:'UW Medical Center',lat:47.6520,lng:-122.3060,what:'Get paid to be studied: UW labs recruit constantly ($50–$200+ gift cards typical)',window:'Recruiting windows — one-off',lastVerifiedHrs:13,got:20,verifies:12,note:'ClinicalTrials.gov has an official API — the cash-richest layer for broke users.'},
+ {id:'f3',sub:'F3',grp:'F',name:'BioLife Plasma — get paid to donate',hood:'North Seattle · Aurora Ave',lat:47.7050,lng:-122.3450,what:'Plasma donation pay: new-donor promos ~$600–1,100 first month, then ~$50–100/visit, ≤2×/week',window:'Weekly rhythm — up to 2×/week',lastVerifiedHrs:8.8,got:24,verifies:14,note:'Prices live only in each brand’s app — BegMap shows the rhythm + honest ranges.'},
+ // G — Money (map-side only)
+ {id:'g6',sub:'G6',grp:'G',name:'Mistake fares out of SEA',hood:'Sea-Tac Airport (SEA)',lat:47.4502,lng:-122.3088,what:'Error fares & price glitches departing SEA — windows of 2–12 hours',window:'Flash — hours',lastVerifiedHrs:5.5,got:12,verifies:7,note:'The one money item that belongs on a map: it has a departure point.'},
+ // H — Essential services (map-based subset)
+ {id:'h1',sub:'H1',grp:'H',name:'VITA free tax help — United Way King County',hood:'Lake City (sites across the city)',lat:47.7190,lng:-122.2930,what:'Free tax prep by certified volunteers (AGI limits apply)',window:'Seasonal — Jan–Apr',lastVerifiedHrs:65,got:10,verifies:5,note:'Big-money saver disguised as a boring service.'},
+ {id:'h2',sub:'H2',grp:'H',name:'UW Dentistry teaching clinic',hood:'U District · 1959 NE Pacific St',lat:47.6495,lng:-122.3105,what:'Supervised student dentistry ~30–40% cheaper than private — NOT free, but way cheaper',window:'Standing — by appointment',lastVerifiedHrs:42,got:8,verifies:6,note:'Honest labeling: discounted, not free.'},
+ {id:'h3',sub:'H3',grp:'H',name:'KCBA Neighborhood Legal Clinics',hood:'Downtown (30+ sites county-wide)',lat:47.6023,lng:-122.3300,what:'Free 30–60 min with a lawyer, by appointment',window:'Weekly — by appointment',lastVerifiedHrs:52,got:5,verifies:4,note:'Housing Justice Project covers eviction defense.'},
+ {id:'h4',sub:'H4',grp:'H',name:'Urban Rest Stop — free showers & laundry',hood:'Downtown · 1925 9th Ave',lat:47.6185,lng:-122.3395,what:'Free showers, laundry, restrooms — 1 shower/day, laundry every other day',window:'Daily',lastVerifiedHrs:19,got:11,verifies:8,note:'Municipal-grade essential infrastructure.'},
+ {id:'h5',sub:'H5',grp:'H',name:'Seattle Animal Shelter — $0 adoption events',hood:'Interbay · 2061 15th Ave W',lat:47.6315,lng:-122.3780,what:'Fee-waived adoption events + $0 for senior/special-needs animals (standing)',window:'Standing + event weekends',lastVerifiedHrs:31,got:9,verifies:6,note:'Free cat. Enough said.'}
+];
+const FEED = [
+ {sub:'A9',grp:'A',name:'Misfits Market / Imperfect Foods',what:'“Ugly” groceries up to ~40% off, delivered weekly',window:'Weekly subscription',note:'No location — delivery. Feed only, never on the map.'},
+ {sub:'B4',grp:'B',name:'Student / teacher / military days',what:'Student pricing & appreciation-week deals (Spotify Student, Prime Student live in G4)',window:'Yearly / standing',note:'Identity-gated deals, feed-curated.'},
+ {sub:'C9',grp:'C',name:'Your library card is a streaming bundle',what:'SPL card unlocks Kanopy (30k+ films), Hoopla, LinkedIn Learning, Mango, NYT/WSJ — plus a borrowable Discover Pass',window:'Standing',note:'The most under-claimed freebie in the city. Feed card, no pin.'},
+ {sub:'F2',grp:'F',name:'Focus groups & user research',what:'User Interviews / Respondent / dscout: $50–$350 per study, mostly remote',window:'Flash — slots fill fast',note:'Platforms have no public feed — BegMap does entry points + eligibility playbooks.'},
+ {sub:'F4',grp:'F',name:'Product testing panels',what:'Influenster VoxBox, PINCHme, Smiley360: full-size products for reviews',window:'Monthly drops',note:'Feed only.'},
+ {sub:'F5',grp:'F',name:'Prolific — academic surveys that pay fairly',what:'The one survey platform with a real hourly floor',window:'Standing',note:'Quality bar: most survey sites pay insultingly little — BegMap curates hard.'},
+ {sub:'G1',grp:'G',name:'Bank account bonuses',what:'Chase / Wells Fargo / BECU checking bonuses — usually need direct deposit',window:'Promo windows',note:'Feed: sorted by expiry & value, NEVER by commission.'},
+ {sub:'G2',grp:'G',name:'Card welcome offers & free-stock promos',what:'Welcome bonuses + broker free-stock offers (terms change constantly)',window:'One-off per person',note:'Feed only, terms re-verified at source.'},
+ {sub:'G3',grp:'G',name:'Meal-kit first-box deals',what:'Cook Unity / Factor / HelloFresh first orders at deep discount',window:'One-off per service',note:'The Ruonan special: rotate them, cancel on time. Cancel-how-to included.'},
+ {sub:'G4',grp:'G',name:'Trial rotation calendar',what:'Spotify / Prime Student / Apple student pricing + GitHub Student Pack',window:'Personal calendar',note:'BegMap tracks YOUR start dates and nags you before auto-renew.'},
+ {sub:'G5',grp:'G',name:'App signup gifts & referral loops',what:'First-order gifts across local life apps & mobility apps',window:'One-off',note:'Feed only.'},
+ {sub:'G7',grp:'G',name:'Official brand sweepstakes',what:'Only sweepstakes run on brand-owned pages — no phishing bait',window:'Promo windows',note:'If it is not on the brand’s own site, it does not ship.'}
 ];

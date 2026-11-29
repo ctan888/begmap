@@ -1,4 +1,8 @@
-# BegMap — Seattle Demo (v0.1)
+# BegMap — Seattle Demo (v0.2)
+
+v0.2: black immersive theme on the CARTO Dark Matter basemap (OSM data), and the FULL
+taxonomy rendered — all 56 subclasses from the 2026-11-28 research: 46 map pins across
+groups A–H plus 12 feed-only cards for the no-location subclasses (kept off the map by design).
 
 A live-map demo for **BegMap**: free food and deep-discount finds for broke-but-working
 city people. Seattle first, "free food" first.
@@ -43,7 +47,9 @@ Static site, no build step:
   (run on winpc WSL under the unmuteddev Cloudflare account, same as AptSift;
   wrangler@3 because WSL is Ubuntu 20.04 / glibc 2.31)
 
-Map tiles: OpenStreetMap via Leaflet for the demo (AptSift production uses Mapbox).
+Map tiles: CARTO Dark Matter (OpenStreetMap data) via Leaflet — the dark basemap line
+the AptSift commute work used; OSM's own tile service ships no themes. Custom domains
+begmap.com / www.begmap.com / begmap.app are bound to this Pages project.
 
 ## Not in v0.1
 
